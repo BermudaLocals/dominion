@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOMINION — Sovereign Intelligence Hub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050508;color:#e0e0e0;font-family:'Courier New',monospace;min-height:100vh;overflow-x:hidden}
+:root{--gold:#f0b429;--red:#e53935;--green:#00e676;--blue:#29b6f6;--dark:#0a0a0f;--panel:#0d0d15;--border:#1a1a2e}
+
+/* LOGIN SCREEN */
+#login-screen{position:fixed;inset:0;background:#050508;display:flex;align-items:center;justify-content:center;z-index:1000;flex-direction:column;gap:32px}
+.login-logo{text-align:center}
+.login-logo h1{font-size:3rem;letter-spacing:0.5rem;color:var(--gold);text-shadow:0 0 30px rgba(240,180,41,0.5)}
+.login-logo p{color:#555;letter-spacing:0.3rem;font-size:0.8rem;margin-top:8px}
+.login-box{background:var(--panel);border:1px solid var(--gold);padding:40px;width:360px;border-radius:4px}
+.login-box h2{color:var(--gold);margin-bottom:24px;text-align:center;letter-spacing:0.2rem;font-size:1rem}
+.login-box input{width:100%;background:#050508;border:1px solid #333;color:#e0e0e0;padding:12px 16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:0.9rem;outline:none;border-radius:2px}
+.login-box input:focus{border-color:var(--gold)}
+.login-box button{width:100%;background:var(--gold);color:#000;border:none;padding:14px;font-family:'Courier New',monospace;font-weight:bold;letter-spacing:0.2rem;cursor:pointer;font-size:0.9rem;border-radius:2px}
+.login-box button:hover{background:#e0a820}
+#login-error{color:var(--red);text-align:center;font-size:0.8rem;margin-top:8px;display:none}
+
+/* MAIN APP */
+#app{display:none}
+.header{background:var(--panel);border-bottom:1px solid var(--gold);padding:16px 24px;display:flex;align-items:center;justify-content:space-between}
+.header-logo{display:flex;align-items:center;gap:12px}
+.header-logo h1{font-size:1.4rem;letter-spacing:0.3rem;color:var(--gold)}
+.header-logo .codename{font-size:0.65rem;color:#555;letter-spacing:0.2rem}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.header-right{display:flex;align-items:center;gap:20px;font-size:0.75rem;color:#555}
+.header-right span{color:var(--gold)}
+
+.nav{background:var(--dark);border-bottom:1px solid var(--border);display:flex;padding:0 24px}
+.nav-btn{background:none;border:none;color:#555;padding:14px 20px;cursor:pointer;font-family:'Courier New',monospace;font-size:0.8rem;letter-spacing:0.1rem;border-bottom:2px solid transparent;transition:all 0.2s}
+.nav-btn:hover{color:var(--gold)}
+.nav-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+.content{padding:24px;max-width:1400px;margin:0 auto}
+.tab{display:none}
+.tab.active{display:block}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--panel);border:1px solid var(--border);padding:20px;border-radius:4px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gold)}
+.stat-card.red::before{background:var(--red)}
+.stat-card.green::before{background:var(--green)}
+.stat-card.blue::before{background:var(--blue)}
+.stat-label{font-size:0.65rem;letter-spacing:0.15rem;color:#555;text-transform:uppercase}
+.stat-value{font-size:2rem;color:var(--gold);margin:8px 0 4px;font-weight:bold}
+.stat-card.red .stat-value{color:var(--red)}
+.stat-card.green .stat-value{color:var(--green)}
+.stat-card.blue .stat-value{color:var(--blue)}
+.stat-sub{font-size:0.7rem;color:#444}
+
+/* PANELS */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;margin-bottom:20px;overflow:hidden}
+.panel-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(240,180,41,0.03)}
+.panel-title{font-size:0.8rem;letter-spacing:0.2rem;color:var(--gold);text-transform:uppercase}
+.panel-body{padding:20px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:0.78rem}
+th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);color:#555;letter-spacing:0.1rem;font-size:0.65rem;text-transform:uppercase}
+td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03)}
+tr:hover td{background:rgba(240,180,41,0.03)}
+.badge{display:inline-block;padding:3px 8px;border-radius:2px;font-size:0.65rem;letter-spacing:0.1rem;text-transform:uppercase}
+.badge-pending{background:rgba(255,183,0,0.15);color:#ffb300}
+.badge-active{background:rgba(0,230,118,0.15);color:var(--green)}
+.badge-deployed{background:rgba(41,182,246,0.15);color:var(--blue)}
+.badge-retired{background:rgba(100,100,100,0.15);color:#666}
+
+/* BUTTONS */
+.btn{border:none;padding:6px 14px;cursor:pointer;font-family:'Courier New',monospace;font-size:0.7rem;letter-spacing:0.1rem;border-radius:2px;transition:all 0.2s}
+.btn-gold{background:var(--gold);color:#000}
+.btn-gold:hover{background:#e0a820}
+.btn-red{background:rgba(229,57,53,0.2);color:var(--red);border:1px solid var(--red)}
+.btn-red:hover{background:rgba(229,57,53,0.4)}
+.btn-green{background:rgba(0,230,118,0.2);color:var(--green);border:1px solid var(--green)}
+.btn-green:hover{background:rgba(0,230,118,0.4)}
+.btn-blue{background:rgba(41,182,246,0.2);color:var(--blue);border:1px solid var(--blue)}
+.btn-blue:hover{background:rgba(41,182,246,0.4)}
+.btn-ghost{background:rgba(255,255,255,0.05);color:#888;border:1px solid #333}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-lg{padding:12px 24px;font-size:0.85rem}
+
+/* FORMS */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:0.65rem;letter-spacing:0.1rem;color:#555;text-transform:uppercase}
+.form-group input,.form-group select,.form-group textarea{background:#050508;border:1px solid #333;color:#e0e0e0;padding:10px 12px;font-family:'Courier New',monospace;font-size:0.8rem;outline:none;border-radius:2px}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--gold)}
+.form-group textarea{resize:vertical;min-height:80px}
+
+/* LOADER BAR */
+.progress-bar{background:#111;border-radius:2px;height:8px;overflow:hidden;margin:8px 0}
+.progress-fill{height:100%;background:var(--gold);transition:width 0.5s;border-radius:2px;box-shadow:0 0 8px rgba(240,180,41,0.5)}
+
+/* LOG */
+.log-list{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.log-item{font-size:0.72rem;padding:6px 10px;border-left:2px solid #333;background:rgba(255,255,255,0.02)}
+.log-item .log-time{color:#444;margin-right:12px}
+.log-item .log-event{color:var(--gold);margin-right:8px}
+.log-item .log-detail{color:#888}
+
+/* SWARM STATUS */
+.swarm-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.swarm-stat{background:#050508;padding:16px;border-radius:4px;border:1px solid #111}
+.swarm-stat-label{font-size:0.65rem;color:#555;letter-spacing:0.1rem;text-transform:uppercase;margin-bottom:6px}
+.swarm-stat-value{font-size:1.4rem;color:var(--blue)}
+
+/* TWO COL LAYOUT */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}
+
+/* TEXTAREA for bulk load */
+.bulk-textarea{width:100%;background:#050508;border:1px solid #333;color:#888;padding:12px;font-family:'Courier New',monospace;font-size:0.72rem;min-height:120px;resize:vertical;outline:none;border-radius:2px}
+.bulk-textarea:focus{border-color:var(--gold)}
+
+#toast{position:fixed;bottom:24px;right:24px;background:var(--panel);border:1px solid var(--gold);padding:12px 20px;font-size:0.8rem;color:var(--gold);border-radius:4px;z-index:9999;display:none;letter-spacing:0.1rem}
+</style>
+</head>
+<body>
+
+<!-- LOGIN GATE -->
+<div id="login-screen">
+  <div class="login-logo">
+    <h1>◆ DOMINION</h1>
+    <p>SOVEREIGN INTELLIGENCE HUB</p>
+  </div>
+  <div class="login-box">
+    <h2>⬡ SOVEREIGN ACCESS REQUIRED</h2>
+    <input type="text" id="login-id" placeholder="Operator ID" autocomplete="off">
+    <input type="password" id="login-pass" placeholder="Access Key">
+    <button onclick="doLogin()">AUTHENTICATE →</button>
+    <div id="login-error">ACCESS DENIED — Invalid credentials</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-logo">
+      <div class="status-dot"></div>
+      <div>
+        <h1>◆ DOMINION</h1>
+        <div class="codename">SOVEREIGN INTELLIGENCE HUB v1.0</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span id="hdr-time">--:--:--</span>
+      <span id="hdr-strategies">-- strategies</span>
+      <button class="btn btn-ghost" onclick="doLogout()">LOGOUT</button>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showTab('dashboard')">◈ COMMAND</button>
+    <button class="nav-btn" onclick="showTab('vault')">⬡ STRATEGY VAULT</button>
+    <button class="nav-btn" onclick="showTab('swarm')">⚡ SWARM ENGINE</button>
+    <button class="nav-btn" onclick="showTab('scout')">◎ SCOUT AGENTS</button>
+    <button class="nav-btn" onclick="showTab('inject')">✚ INJECT</button>
+    <button class="nav-btn" onclick="showTab('activity')">◷ ACTIVITY</button>
+  </nav>
+
+  <div class="content">
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab active" id="tab-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Strategies</div><div class="stat-value" id="s-total">0</div><div class="stat-sub">discovered by scouts</div></div>
+        <div class="stat-card red"><div class="stat-label">Pending Review</div><div class="stat-value" id="s-pending">0</div><div class="stat-sub">awaiting sovereign approval</div></div>
+        <div class="stat-card green"><div class="stat-label">Active</div><div class="stat-value" id="s-active">0</div><div class="stat-sub">approved & running</div></div>
+        <div class="stat-card blue"><div class="stat-label">Deployed</div><div class="stat-value" id="s-deployed">0</div><div class="stat-sub">agents executing</div></div>
+        <div class="stat-card"><div class="stat-label">Agents Synced</div><div class="stat-value" id="s-synced">0</div><div class="stat-sub">bulk loaded to SwarmNet</div></div>
+        <div class="stat-card blue"><div class="stat-label">Batches Sent</div><div class="stat-value" id="s-batches">0</div><div class="stat-sub">@5,000 units/batch</div></div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">⬡ Pending Approvals</div><button class="btn btn-ghost" onclick="loadVault('pending')">VIEW ALL</button></div>
+          <div class="panel-body">
+            <table><thead><tr><th>Strategy</th><th>Category</th><th>Source</th><th>Action</th></tr></thead>
+            <tbody id="pending-list"><tr><td colspan="4" style="color:#333;text-align:center">Loading...</td></tr></tbody></table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">◷ Recent Activity</div></div>
+          <div class="panel-body"><div class="log-list" id="dash-log"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VAULT TAB -->
+    <div class="tab" id="tab-vault">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">⬡ Strategy Vault</div>
+          <div style="display:flex;gap:8px">
+            <select id="vault-filter" onchange="loadVault()" style="background:#050508;border:1px solid #333;color:#888;padding:6px 10px;font-family:monospace;font-size:0.75rem">
+              <option value="">ALL STATUS</option>
+              <option value="pending">PENDING</option>
+              <option value="active">ACTIVE</option>
+              <option value="deployed">DEPLOYED</option>
+              <option value="retired">RETIRED</option>
+            </select>
+            <button class="btn btn-gold" onclick="loadVault()">↻ REFRESH</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <table>
+            <thead><tr><th>#</th><th>Strategy Name</th><th>Category</th><th>ROI Est.</th><th>Entry</th><th>Agents</th><th>Status</th><th>Discovered</th><th>Actions</th></tr></thead>
+            <tbody id="vault-list"><tr><td colspan="9" style="color:#333;text-align:center;padding:40px">Loading vault...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SWARM TAB -->
+    <div class="tab" id="tab-swarm">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">⚡ SwarmNet Status</div><button class="btn btn-blue" onclick="checkSwarm()">PING</button></div>
+          <div class="panel-body">
+            <div id="swarm-status-display" style="color:#555;font-size:0.8rem">Click PING to check SwarmNet...</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">⚡ Bulk Loader Status</div></div>
+          <div class="panel-body">
+            <div class="swarm-grid">
+              <div class="swarm-stat"><div class="swarm-stat-label">Status</div><div class="swarm-stat-value" id="loader-status">IDLE</div></div>
+              <div class="swarm-stat"><div class="swarm-stat-label">Cycle</div><div class="swarm-stat-value" id="loader-cycle">0</div></div>
+              <div class="swarm-stat"><div class="swarm-stat-label">Processed</div><div class="swarm-stat-value" id="loader-processed">0</div></div>
+              <div class="swarm-stat"><div class="swarm-stat-label">Batches</div><div class="swarm-stat-value" id="loader-batches">0</div></div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="loader-bar" style="width:0%"></div></div>
+            <div style="font-size:0.7rem;color:#444;margin-top:4px" id="loader-detail">No active load session</div>
+            <button class="btn btn-red" style="margin-top:12px" onclick="stopLoader()">■ STOP LOADER</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">⚡ Bulk Agent Load</div></div>
+        <div class="panel-body">
+          <p style="font-size:0.75rem;color:#555;margin-bottom:16px">Paste agent keys below (format: <span style="color:var(--gold)">name:api_key</span> one per line). Sends to SwarmNet in 5,000-unit batches.</p>
+          <textarea class="bulk-textarea" id="bulk-keys" placeholder="agent_001:key_abc123&#10;agent_002:key_def456&#10;agent_003:key_ghi789&#10;..."></textarea>
+          <div style="display:flex;gap:12px;margin-top:12px;align-items:center">
+            <button class="btn btn-gold btn-lg" onclick="startBulkLoad()">⚡ INITIATE BULK LOAD</button>
+            <span style="font-size:0.72rem;color:#444" id="bulk-count">0 agents ready</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCOUT TAB -->
+    <div class="tab" id="tab-scout">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">◎ Scout Agent Control</div>
+          <button class="btn btn-green btn-lg" onclick="runScout()">▶ RUN SCOUT SWEEP</button>
+        </div>
+        <div class="panel-body">
+          <p style="font-size:0.75rem;color:#555;margin-bottom:20px">Scout agents crawl public income opportunity sources every 6 hours automatically. Manual sweep processes all targets immediately.</p>
+          <div class="swarm-grid">
+            <div class="swarm-stat"><div class="swarm-stat-label">Scout Status</div><div class="swarm-stat-value" id="scout-running">IDLE</div></div>
+            <div class="swarm-stat"><div class="swarm-stat-label">Last Run</div><div class="swarm-stat-value" style="font-size:0.85rem" id="scout-last">Never</div></div>
+            <div class="swarm-stat"><div class="swarm-stat-label">Total Found</div><div class="swarm-stat-value" id="scout-found">0</div></div>
+            <div class="swarm-stat"><div class="swarm-stat-label">Errors</div><div class="swarm-stat-value" style="color:var(--red)" id="scout-errors">0</div></div>
+          </div>
+          <div style="margin-top:20px">
+            <div class="panel-title" style="margin-bottom:12px">◎ Scout Targets</div>
+            <table><thead><tr><th>Source</th><th>Category</th><th>Frequency</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Reddit: r/passive_income</td><td><span class="badge badge-active">passive income</span></td><td>Every 6 hrs</td><td><span class="badge badge-active">ACTIVE</span></td></tr>
+              <tr><td>Reddit: r/AItools</td><td><span class="badge badge-deployed">ai tools</span></td><td>Every 6 hrs</td><td><span class="badge badge-active">ACTIVE</span></td></tr>
+              <tr><td>Reddit: r/entrepreneur</td><td><span class="badge badge-deployed">entrepreneurship</span></td><td>Every 6 hrs</td><td><span class="badge badge-active">ACTIVE</span></td></tr>
+              <tr><td>Product Hunt AI</td><td><span class="badge badge-deployed">ai tools</span></td><td>Every 6 hrs</td><td><span class="badge badge-active">ACTIVE</span></td></tr>
+              <tr><td>Hacker News RSS</td><td><span class="badge badge-pending">tech</span></td><td>Every 6 hrs</td><td><span class="badge badge-active">ACTIVE</span></td></tr>
+              <tr><td>Google Trends RSS</td><td><span class="badge badge-pending">trending</span></td><td>Every 6 hrs</td><td><span class="badge badge-active">ACTIVE</span></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INJECT TAB -->
+    <div class="tab" id="tab-inject">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">✚ Manually Inject Strategy</div></div>
+        <div class="panel-body">
+          <p style="font-size:0.75rem;color:#555;margin-bottom:20px">Manually add a strategy to the vault. It will appear as Pending until you activate it from the Strategy Vault.</p>
+          <div class="form-grid">
+            <div class="form-group"><label>Strategy Name</label><input type="text" id="inj-name" placeholder="e.g. Reddit Affiliate Funnel"></div>
+            <div class="form-group"><label>Category</label>
+              <select id="inj-cat">
+                <option value="passive_income">Passive Income</option>
+                <option value="ai_tools">AI Tools</option>
+                <option value="affiliate">Affiliate Marketing</option>
+                <option value="saas">SaaS Arbitrage</option>
+                <option value="content">Content Automation</option>
+                <option value="crypto">Crypto / DeFi</option>
+                <option value="ecommerce">E-Commerce</option>
+                <option value="general">General</option>
+              </select>
+            </div>
+            <div class="form-group"><label>ROI Estimate</label><input type="text" id="inj-roi" placeholder="e.g. $500-2000/mo"></div>
+            <div class="form-group"><label>Entry Barrier</label>
+              <select id="inj-barrier"><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option></select>
+            </div>
+            <div class="form-group"><label>Agents Needed</label><input type="number" id="inj-agents" value="1" min="1"></div>
+            <div class="form-group"><label>Source URL</label><input type="url" id="inj-url" placeholder="https://..."></div>
+            <div class="form-group full"><label>Description</label><textarea id="inj-desc" placeholder="Describe the money-making system, how it works, estimated returns..."></textarea></div>
+          </div>
+          <button class="btn btn-gold btn-lg" style="margin-top:16px" onclick="injectStrategy()">✚ INJECT TO VAULT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY TAB -->
+    <div class="tab" id="tab-activity">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">◷ Full Activity Log</div><button class="btn btn-ghost" onclick="loadActivity()">↻ REFRESH</button></div>
+        <div class="panel-body"><div class="log-list" id="full-log"></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let TOKEN = localStorage.getItem('dominion_token') || '';
+const API = '';
+
+async function api(path, opts={}) {
+  const r = await fetch(API+'/api'+path, {
+    ...opts,
+    headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+TOKEN, ...(opts.headers||{}) }
+  });
+  return r.json();
+}
+
+function toast(msg, type='gold') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = type==='red'?'#e53935':type==='green'?'#00e676':'#f0b429';
+  t.style.color = type==='red'?'#e53935':type==='green'?'#00e676':'#f0b429';
+  t.style.display = 'block';
+  setTimeout(()=>t.style.display='none', 3000);
+}
+
+async function doLogin() {
+  const id = document.getElementById('login-id').value.trim();
+  const pw = document.getElementById('login-pass').value;
+  const r = await fetch('/api/auth/login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({id, password: pw})
+  }).then(r=>r.json()).catch(()=>({}));
+  if (r.token) {
+    TOKEN = r.token;
+    localStorage.setItem('dominion_token', TOKEN);
+    showApp();
+  } else {
+    document.getElementById('login-error').style.display='block';
+  }
+}
+
+async function checkAuth() {
+  if (!TOKEN) return false;
+  const r = await api('/auth/verify').catch(()=>({}));
+  return r.valid === true;
+}
+
+async function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadDashboard();
+  setInterval(updateClock, 1000);
+  setInterval(loadDashboard, 30000);
+  updateClock();
+}
+
+function doLogout() {
+  localStorage.removeItem('dominion_token');
+  TOKEN = '';
+  location.reload();
+}
+
+function updateClock() {
+  document.getElementById('hdr-time').textContent = new Date().toLocaleTimeString();
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if (name==='vault') loadVault();
+  if (name==='activity') loadActivity();
+  if (name==='swarm') { loadLoaderStatus(); }
+  if (name==='scout') loadScoutStatus();
+}
+
+async function loadDashboard() {
+  const stats = await api('/intel/stats/summary').catch(()=>({}));
+  if (stats.total_strategies !== undefined) {
+    document.getElementById('s-total').textContent = stats.total_strategies;
+    document.getElementById('s-pending').textContent = stats.pending;
+    document.getElementById('s-active').textContent = stats.active;
+    document.getElementById('s-deployed').textContent = stats.deployed;
+    document.getElementById('s-synced').textContent = stats.swarm?.total_sent || 0;
+    document.getElementById('s-batches').textContent = stats.swarm?.total_batches || 0;
+    document.getElementById('hdr-strategies').textContent = stats.total_strategies + ' strategies';
+    renderLog(stats.recent_activity||[], 'dash-log');
+  }
+  loadVault('pending', 'pending-list', 5);
+}
+
+async function loadVault(status, targetId='vault-list', limit=100) {
+  const filter = status || document.getElementById('vault-filter')?.value || '';
+  const r = await api(`/intel?${filter?'status='+filter+'&':''}limit=${limit}`).catch(()=>({strategies:[]}));
+  const tbody = document.getElementById(targetId);
+  if (!r.strategies || r.strategies.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="color:#333;text-align:center;padding:30px">No strategies found</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = r.strategies.map(s => {
+    const badge = `<span class="badge badge-${s.status}">${s.status.toUpperCase()}</span>`;
+    const date = s.created_at ? new Date(s.created_at).toLocaleDateString() : '--';
+    if (targetId === 'pending-list') {
+      return `<tr><td>${s.name.substring(0,40)}...</td><td>${s.category||'--'}</td><td style="font-size:0.65rem;color:#555">${(s.discovered_by||'scout').substring(0,20)}</td>
+        <td><button class="btn btn-green" onclick="activateStrategy(${s.id})">✓ ACTIVATE</button></td></tr>`;
+    }
+    return `<tr>
+      <td style="color:#444">${s.id}</td>
+      <td>${s.name.substring(0,50)}</td>
+      <td><span style="font-size:0.7rem;color:#888">${s.category||'general'}</span></td>
+      <td style="color:var(--green)">${s.roi_estimate||'TBD'}</td>
+      <td>${s.entry_barrier||'Low'}</td>
+      <td>${s.agents_needed||1}</td>
+      <td>${badge}</td>
+      <td style="color:#444;font-size:0.7rem">${date}</td>
+      <td style="display:flex;gap:4px">
+        ${s.status==='pending'?`<button class="btn btn-green" onclick="activateStrategy(${s.id})">✓</button>`:''}
+        ${s.status==='active'?`<button class="btn btn-blue" onclick="deployStrategy(${s.id})">⚡</button>`:''}
+        ${s.status!=='retired'?`<button class="btn btn-red" onclick="retireStrategy(${s.id})">✕</button>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function activateStrategy(id) {
+  await api(`/intel/activate/${id}`, {method:'POST'});
+  toast('Strategy ACTIVATED ✓', 'green');
+  loadDashboard(); loadVault();
+}
+
+async function retireStrategy(id) {
+  await api(`/intel/retire/${id}`, {method:'POST'});
+  toast('Strategy retired', 'red');
+  loadVault();
+}
+
+async function deployStrategy(id) {
+  const r = await api('/swarm/deploy-strategy', {method:'POST', body:JSON.stringify({strategy_id:id, worker_count:100})});
+  toast(r.message || r.error || 'Deploy attempted', r.error?'red':'green');
+  loadVault();
+}
+
+async function checkSwarm() {
+  const r = await api('/swarm/status');
+  const el = document.getElementById('swarm-status-display');
+  if (r.online) {
+    el.innerHTML = `<div style="color:var(--green)">● SwarmNet ONLINE</div><div style="color:#555;font-size:0.72rem;margin-top:8px">${JSON.stringify(r.swarmnet, null, 2)}</div>`;
+  } else {
+    el.innerHTML = `<div style="color:var(--red)">✕ SwarmNet OFFLINE</div><div style="color:#555;font-size:0.72rem;margin-top:4px">${r.error}</div><div style="color:#444;font-size:0.7rem;margin-top:8px">Add REDIS_URL to Railway to fix SwarmNet crash.</div>`;
+  }
+}
+
+async function loadLoaderStatus() {
+  const r = await api('/swarm/loader/status');
+  document.getElementById('loader-status').textContent = r.running ? 'RUNNING' : 'IDLE';
+  document.getElementById('loader-status').style.color = r.running ? 'var(--green)' : '#888';
+  document.getElementById('loader-cycle').textContent = r.cycle || 0;
+  document.getElementById('loader-processed').textContent = r.processed || 0;
+  document.getElementById('loader-batches').textContent = r.batches_sent || 0;
+  const pct = r.total_agents > 0 ? Math.round((r.processed / r.total_agents) * 100) : 0;
+  document.getElementById('loader-bar').style.width = pct + '%';
+  document.getElementById('loader-detail').textContent = r.running
+    ? `Cycle ${r.cycle} — ${r.processed}/${r.total_agents} agents | Last batch: ${r.last_batch_at||'--'}`
+    : (r.last_error ? `Last error: ${r.last_error}` : 'No active load session');
+}
+
+async function stopLoader() {
+  await api('/swarm/loader/stop', {method:'POST'});
+  toast('Bulk loader stopped', 'red');
+  loadLoaderStatus();
+}
+
+function countBulk() {
+  const lines = document.getElementById('bulk-keys').value.trim().split('\n').filter(l=>l.includes(':'));
+  document.getElementById('bulk-count').textContent = lines.length + ' agents ready';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('bulk-keys')?.addEventListener('input', countBulk);
+});
+
+async function startBulkLoad() {
+  const raw = document.getElementById('bulk-keys').value.trim();
+  const lines = raw.split('\n').filter(l=>l.includes(':'));
+  if (lines.length === 0) { toast('No valid agent keys (format: name:key)', 'red'); return; }
+  const agents = lines.map(l => { const [name, ...rest] = l.split(':'); return { agent_id: name.trim(), api_key: rest.join(':').trim(), status: 'active' }; });
+  const r = await api('/swarm/bulk-load', {method:'POST', body:JSON.stringify({agents, batch_size:5000})});
+  toast(`⚡ Bulk load started — ${agents.length} agents`, 'green');
+  setTimeout(loadLoaderStatus, 2000);
+}
+
+async function loadScoutStatus() {
+  const r = await api('/scout/status').catch(()=>({}));
+  document.getElementById('scout-running').textContent = r.running ? 'RUNNING' : 'IDLE';
+  document.getElementById('scout-running').style.color = r.running ? 'var(--green)' : '#888';
+  document.getElementById('scout-last').textContent = r.last_run ? new Date(r.last_run).toLocaleString() : 'Never';
+  document.getElementById('scout-found').textContent = r.total_found || 0;
+  document.getElementById('scout-errors').textContent = r.errors || 0;
+}
+
+async function runScout() {
+  await api('/scout/run', {method:'POST'});
+  toast('◎ Scout sweep initiated — check vault in 30s', 'green');
+  setTimeout(loadScoutStatus, 5000);
+}
+
+async function injectStrategy() {
+  const body = {
+    name: document.getElementById('inj-name').value.trim(),
+    category: document.getElementById('inj-cat').value,
+    roi_estimate: document.getElementById('inj-roi').value.trim(),
+    entry_barrier: document.getElementById('inj-barrier').value,
+    agents_needed: parseInt(document.getElementById('inj-agents').value),
+    source_url: document.getElementById('inj-url').value.trim(),
+    description: document.getElementById('inj-desc').value.trim()
+  };
+  if (!body.name) { toast('Strategy name required', 'red'); return; }
+  const r = await api('/intel/inject', {method:'POST', body:JSON.stringify(body)});
+  toast('✚ Strategy injected to vault', 'green');
+  ['inj-name','inj-roi','inj-url','inj-desc'].forEach(id => document.getElementById(id).value = '');
+  loadDashboard();
+}
+
+async function loadActivity() {
+  const r = await api('/activity').catch(()=>({logs:[]}));
+  renderLog(r.logs||[], 'full-log');
+}
+
+function renderLog(logs, targetId) {
+  const el = document.getElementById(targetId);
+  if (!logs.length) { el.innerHTML = '<div style="color:#333;font-size:0.75rem;padding:12px">No activity yet</div>'; return; }
+  el.innerHTML = logs.map(l => {
+    const ts = l.ts ? new Date(l.ts).toLocaleTimeString() : '--';
+    return `<div class="log-item"><span class="log-time">${ts}</span><span class="log-event">${l.event}</span><span class="log-detail">${l.detail||''}</span></div>`;
+  }).join('');
+}
+
+document.getElementById('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+// Auto-login if token exists
+(async()=>{ if(TOKEN && await checkAuth()) showApp(); })();
+</script>
+</body>
+</html>
